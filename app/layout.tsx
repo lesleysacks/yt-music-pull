@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, isAllowedEmail } from "@/lib/supabase/server";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -14,7 +14,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     const {
       data: { user },
     } = await (await createClient()).auth.getUser();
-    email = user?.email ?? null;
+    // Only show the app's nav to accounts on the allowlist.
+    email = user?.email && isAllowedEmail(user.email) ? user.email : null;
   } catch {
     email = null;
   }

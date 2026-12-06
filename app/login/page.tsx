@@ -22,6 +22,9 @@ const COPY: Record<AuthMode, { title: string; lead: string; submit: string; tagl
   },
 };
 
+const NOT_ALLOWED_MESSAGE =
+  "This account can't use the app yet. It's private for now, so ask the owner to add your email.";
+
 function AuthForm() {
   const router = useRouter();
   const params = useSearchParams();
@@ -30,16 +33,40 @@ function AuthForm() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(
-    params.get("error") === "not-allowed" ? "This account isn't allowed to use the app." : null
+  const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(
+    params.get("confirmed") ? "Your email is confirmed. Log in to continue." : null
   );
-  const [info, setInfo] = useState<string | null>(null);
   const [shake, setShake] = useState(0);
   const emailRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     emailRef.current?.focus();
   }, []);
+
+  // The proxy sends signed-in accounts that aren't on the allowlist back here
+  // with ?error=not-allowed. Sign them out so they aren't left half logged in,
+  // and say why. This runs on every visit with that flag, including right after
+  // a successful log in, when the page is already mounted.
+  const notAllowed = params.get("error") === "not-allowed";
+  useEffect(() => {
+    if (!notAllowed) return;
+    let cancelled = false;
+    createClient()
+      .auth.signOut()
+      .finally(() => {
+        if (cancelled) return;
+        setInfo(null);
+        setError(NOT_ALLOWED_MESSAGE);
+        setShake((n) => n + 1);
+        setPassword("");
+        router.replace("/login");
+        router.refresh();
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [notAllowed, router]);
 
   function switchMode(next: AuthMode) {
     if (next === mode) return;
@@ -76,7 +103,7 @@ function AuthForm() {
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
-      options: { emailRedirectTo: `${window.location.origin}/login` },
+      options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
     });
     setBusy(false);
     if (error) return fail(friendlyAuthError(error.message));
