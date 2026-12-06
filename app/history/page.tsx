@@ -7,7 +7,7 @@ import DailyWatches from "./DailyWatches";
 export const dynamic = "force-dynamic";
 
 export default async function HistoryPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data, error } = await supabase
     .from("pulls")
     .select("id, source, url, kind, region, video_count, created_at")

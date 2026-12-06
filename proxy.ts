@@ -13,7 +13,7 @@ function allowed(email: string | undefined): boolean {
   return !!email && list.includes(email.toLowerCase());
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(

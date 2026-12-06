@@ -11,8 +11,8 @@ export function supabaseUrl() {
 }
 
 // Server Components, Route Handlers and Server Actions.
-export function createClient() {
-  const cookieStore = cookies();
+export async function createClient() {
+  const cookieStore = await cookies();
   const { url, key } = supabaseUrl();
   return createServerClient(url, key, {
     cookies: {
@@ -24,7 +24,7 @@ export function createClient() {
           cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
         } catch {
           // Called from a Server Component, where cookies are read-only.
-          // The middleware refreshes the session, so this is safe to ignore.
+          // The proxy (proxy.ts) refreshes the session, so this is safe to ignore.
         }
       },
     },

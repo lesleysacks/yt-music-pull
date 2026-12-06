@@ -13,7 +13,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   try {
     const {
       data: { user },
-    } = await createClient().auth.getUser();
+    } = await (await createClient()).auth.getUser();
     email = user?.email ?? null;
   } catch {
     email = null;

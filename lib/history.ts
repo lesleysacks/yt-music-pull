@@ -14,14 +14,14 @@ export type PullRecord = {
 // Saves a pull to the signed-in user's history. Returns the new id, or null if saving failed.
 // A failed save never blocks the pull itself.
 export async function savePull(entry: {
-  source: "link" | "trending";
+  source: "link" | "trending" | "daily";
   url?: string | null;
   kind: string;
   region?: string | null;
   rows: VideoRow[];
 }): Promise<string | null> {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const { data, error } = await supabase
       .from("pulls")
       .insert({

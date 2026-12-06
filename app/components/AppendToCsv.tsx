@@ -21,7 +21,9 @@ export default function AppendToCsv({ getLines }: { getLines: () => string[] }) 
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<Status>(null);
 
+  // Browser-only check, so it runs after hydration to keep server and client HTML the same.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSupported(appendSupported());
     savedFileName().then(setFileName);
   }, []);

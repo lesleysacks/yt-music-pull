@@ -5,11 +5,11 @@ Paste a YouTube video, playlist, Shorts or @channel link, or load trending music
 ## Pages
 
 - `/` Pull a link
-- `/trending` Most popular music videos by country (South Africa by default)
+- `/trending` Most popular music videos by country (South Africa by default). Loads are not saved automatically; use "Save to History".
 - `/history` Your last 100 pulls and trending snapshots, each re-openable and exportable
 - `/login` Email and password sign-in (Supabase)
 
-Everything except `/login` needs you to be signed in. Only emails listed in `ALLOWED_EMAILS` get in.
+Everything except `/login` needs you to be signed in. Only emails listed in `ALLOWED_EMAILS` get in (checked in `proxy.ts`).
 
 ## Environment variables
 
@@ -52,6 +52,17 @@ npm run dev
 ```
 
 Requires Node.js 22 or newer (the Supabase client needs it).
+
+## Checks
+
+```
+npm run typecheck   # TypeScript
+npm run lint        # ESLint (Next.js rules)
+npm test            # Vitest unit tests in tests/
+npm run build       # production build
+```
+
+Tests cover link parsing, CSV export, the daily snapshot job (with YouTube and the database faked) and the Trending API's save behaviour. They never call YouTube or Supabase.
 
 ## Notes
 

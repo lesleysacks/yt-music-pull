@@ -200,7 +200,7 @@ button.link {
 
 /* --- v6: daily snapshots --- */
 h2 { font-size: 1.1rem; margin: 0 0 4px; }
-.watch-row { margin: -8px 0 14px; }
+.watch-row { margin: -8px 0 14px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
 .watches {
   margin: 20px 0 8px;
   padding: 14px 16px;

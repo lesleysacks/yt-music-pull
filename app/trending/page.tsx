@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { VideoRow } from "@/lib/youtube";
 import VideoGrid from "@/app/components/VideoGrid";
 import WatchButton from "@/app/components/WatchButton";
+import SaveToHistoryButton from "@/app/components/SaveToHistoryButton";
 
 const GENRES = [
   "Amapiano",
@@ -157,7 +158,13 @@ export default function TrendingPage() {
 
       {data && (
         <div className="watch-row">
-          <WatchButton region={data.region} genre={data.genre} days={data.days} />
+          <WatchButton
+            key={`${data.region}|${data.genre ?? ""}|${data.days}`}
+            region={data.region}
+            genre={data.genre}
+            days={data.days}
+          />
+          <SaveToHistoryButton key={data.pulledAt} kind={data.kind} region={data.region} rows={data.rows} />
         </div>
       )}
 
@@ -171,7 +178,7 @@ export default function TrendingPage() {
           filePrefix={data.genre ? `${data.genre.replace(/[^a-z0-9]+/gi, "-")}-${data.region}` : `trending-${data.region}`}
           summary={`${data.genre ? `Top ${data.count} ${data.genre} videos (last ${data.days} days)` : `Top ${data.count} music videos`} in ${regionName(
             data.region
-          )}${data.historyId ? " · saved to history" : ""}`}
+          )}`}
         />
       )}
     </main>
