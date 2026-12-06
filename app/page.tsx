@@ -4,7 +4,14 @@ import { useState } from "react";
 import type { VideoRow } from "@/lib/youtube";
 import VideoGrid from "@/app/components/VideoGrid";
 
-type PullResponse = { kind: string; count: number; rows: VideoRow[]; historyId: string | null };
+type PullResponse = {
+  kind: string;
+  count: number;
+  rows: VideoRow[];
+  historyId: string | null;
+  pulledAt: string;
+  link: string;
+};
 
 export default function Home() {
   const [url, setUrl] = useState("");
@@ -25,7 +32,7 @@ export default function Home() {
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Request failed.");
-      setData(json as PullResponse);
+      setData({ ...(json as PullResponse), pulledAt: new Date().toISOString(), link: url.trim() });
     } catch (err) {
       setData(null);
       setError(err instanceof Error ? err.message : "Request failed.");
@@ -64,6 +71,7 @@ export default function Home() {
       {data && (
         <VideoGrid
           rows={data.rows}
+          context={{ pulledAt: data.pulledAt, source: `${data.kind}: ${data.link}` }}
           summary={`${data.count} videos from a ${data.kind} link${
             data.historyId ? " · saved to history" : " · not saved to history"
           }`}

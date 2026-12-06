@@ -1,6 +1,8 @@
 "use client";
 
 import type { VideoRow } from "@/lib/youtube";
+import { csvLines, download, fileStamp, toCsv, type ExportContext } from "@/lib/csv";
+import AppendToCsv from "@/app/components/AppendToCsv";
 
 function fmtDuration(s: number | null): string {
   if (s === null) return "";
@@ -12,6 +14,16 @@ function fmtDuration(s: number | null): string {
   return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
+// Legal places to get the track: stream or buy from the rights holder.
+function trackLinks(r: VideoRow) {
+  const q = encodeURIComponent([r.guess_artist, r.guess_track].filter(Boolean).join(" ") || r.title);
+  return [
+    { label: "Spotify", href: `https://open.spotify.com/search/${q}` },
+    { label: "Apple Music", href: `https://music.apple.com/search?term=${q}` },
+    { label: "Beatport", href: `https://www.beatport.com/search?q=${q}` },
+  ];
+}
+
 function fmtNumber(n: number | null): string {
   return n === null ? "" : n.toLocaleString();
 }
@@ -20,35 +32,19 @@ function fmtDate(iso: string | null): string {
   return iso ? new Date(iso).toLocaleDateString() : "";
 }
 
-function download(name: string, content: string, type: string) {
-  const blob = new Blob([content], { type });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = name;
-  a.click();
-  URL.revokeObjectURL(a.href);
-}
-
-function toCsv(rows: VideoRow[]): string {
-  if (rows.length === 0) return "";
-  const fields = Object.keys(rows[0]) as (keyof VideoRow)[];
-  const esc = (v: unknown) => {
-    const s = v === null || v === undefined ? "" : String(v);
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
-  return [fields.join(","), ...rows.map((r) => fields.map((f) => esc(r[f])).join(","))].join("\n");
-}
-
 export default function VideoGrid({
   rows,
   summary,
+  context,
   filePrefix = "yt-pull",
 }: {
   rows: VideoRow[];
   summary: string;
+  context: ExportContext;
   filePrefix?: string;
 }) {
-  const stamp = new Date().toISOString().slice(0, 10);
+  // Every download gets its own name (date + time), so nothing is overwritten.
+  const name = (ext: string) => `${filePrefix}_${fileStamp(new Date(context.pulledAt))}.${ext}`;
 
   return (
     <section>
@@ -58,7 +54,7 @@ export default function VideoGrid({
           <button
             type="button"
             className="secondary"
-            onClick={() => download(`${filePrefix}-${stamp}.csv`, toCsv(rows), "text/csv")}
+            onClick={() => download(name("csv"), "﻿" + toCsv(rows, context), "text/csv;charset=utf-8")}
           >
             Export CSV
           </button>
@@ -66,11 +62,16 @@ export default function VideoGrid({
             type="button"
             className="secondary"
             onClick={() =>
-              download(`${filePrefix}-${stamp}.json`, JSON.stringify(rows, null, 2), "application/json")
+              download(
+                name("json"),
+                JSON.stringify(rows.map((r) => ({ pulled_at: context.pulledAt, source: context.source, ...r })), null, 2),
+                "application/json"
+              )
             }
           >
             Export JSON
           </button>
+          <AppendToCsv getLines={() => csvLines(rows, context)} />
         </div>
       </div>
 
@@ -105,6 +106,17 @@ export default function VideoGrid({
                 ]
                   .filter(Boolean)
                   .join(" · ")}
+              </p>
+              <p className="small get-track">
+                Get it:{" "}
+                {trackLinks(r).map((l, i) => (
+                  <span key={l.label}>
+                    {i > 0 && " · "}
+                    <a href={l.href} target="_blank" rel="noreferrer">
+                      {l.label}
+                    </a>
+                  </span>
+                ))}
               </p>
             </div>
           </li>

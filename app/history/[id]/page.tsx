@@ -27,7 +27,12 @@ export default async function HistoryDetail({ params }: { params: { id: string }
   if (!data) notFound();
 
   const when = new Date(data.created_at).toLocaleString("en-ZA", { timeZone: "Africa/Johannesburg" });
-  const title = data.source === "trending" ? `Trending in ${data.region}` : `${data.kind} pull`;
+  const title =
+    data.source === "trending"
+      ? data.kind === "trending"
+        ? `Trending in ${data.region}`
+        : `${data.kind} in ${data.region}`
+      : `${data.kind} pull`;
 
   return (
     <main className="wrap">
@@ -54,6 +59,13 @@ export default async function HistoryDetail({ params }: { params: { id: string }
 
       <VideoGrid
         rows={data.rows as VideoRow[]}
+        context={{
+          pulledAt: data.created_at,
+          source:
+            data.source === "trending"
+              ? `${data.kind} ${data.region}`
+              : `${data.kind}: ${data.url ?? ""}`,
+        }}
         summary={`${data.video_count} videos, as they were at the time of this pull`}
         filePrefix={data.source === "trending" ? `trending-${data.region}` : "yt-pull"}
       />

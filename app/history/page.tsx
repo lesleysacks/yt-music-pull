@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import type { PullRecord } from "@/lib/history";
+import ExportAllHistory from "./ExportAllHistory";
 
 export const dynamic = "force-dynamic";
 
@@ -16,9 +17,12 @@ export default async function HistoryPage() {
 
   return (
     <main className="wrap">
-      <header>
-        <h1>History</h1>
-        <p className="muted">Your last 100 pulls and trending snapshots.</p>
+      <header className="toolbar">
+        <div>
+          <h1>History</h1>
+          <p className="muted">Your last 100 pulls and trending snapshots.</p>
+        </div>
+        {pulls.length > 0 && <ExportAllHistory />}
       </header>
 
       {error && <p className="error">Couldn&apos;t load history: {error.message}</p>}
@@ -44,7 +48,7 @@ export default async function HistoryPage() {
             {pulls.map((p) => (
               <tr key={p.id}>
                 <td>{new Date(p.created_at).toLocaleString("en-ZA", { timeZone: "Africa/Johannesburg" })}</td>
-                <td>{p.source === "trending" ? `Trending (${p.region})` : p.kind}</td>
+                <td>{p.source === "trending" ? (p.kind === "trending" ? `Trending (${p.region})` : `${p.kind} · ${p.region}`) : p.kind}</td>
                 <td className="truncate" title={p.url ?? ""}>
                   {p.source === "trending" ? "—" : p.url}
                 </td>

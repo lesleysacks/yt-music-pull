@@ -1,21 +1,24 @@
 import { NextResponse } from "next/server";
-import { trendingMusic, YouTubeError } from "@/lib/youtube";
+import { genreTop, trendingMusic, YouTubeError } from "@/lib/youtube";
 import { savePull } from "@/lib/history";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+// GET /api/trending?region=ZA                 -> YouTube's Music chart for the country (1 quota unit)
+// GET /api/trending?region=NG&genre=afrobeats&days=30 -> most-viewed recent genre videos (~101 units)
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
-  const region = (searchParams.get("region") ?? "ZA").toUpperCase().slice(0, 2);
+  const region = (searchParams.get("region") ?? "ZA").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 2) || "ZA";
+  const genre = (searchParams.get("genre") ?? "").trim().slice(0, 60);
+  const days = Number(searchParams.get("days") ?? 30) || 30;
   const save = searchParams.get("save") !== "0";
 
   try {
-    const rows = await trendingMusic(region, 50);
-    const historyId = save
-      ? await savePull({ source: "trending", kind: "trending", region, rows })
-      : null;
-    return NextResponse.json({ kind: "trending", region, count: rows.length, rows, historyId });
+    const rows = genre ? await genreTop(region, genre, days, 25) : await trendingMusic(region, 50);
+    const kind = genre ? `genre: ${genre} (${days}d)` : "trending";
+    const historyId = save ? await savePull({ source: "trending", kind, region, rows }) : null;
+    return NextResponse.json({ kind, region, genre: genre || null, days, count: rows.length, rows, historyId });
   } catch (err) {
     if (err instanceof YouTubeError) {
       return NextResponse.json({ error: err.message }, { status: err.status });

@@ -185,3 +185,11 @@ button.link {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* --- v3: append to CSV --- */
+.exports { flex-wrap: wrap; align-items: center; }
+.append { display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ok-text { color: #9fe0b0; }
+.get-track { margin-top: 6px; color: var(--muted); }
+.get-track a { text-decoration: none; }
+.get-track a:hover { text-decoration: underline; }

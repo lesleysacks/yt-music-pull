@@ -224,6 +224,54 @@ export async function trendingMusic(regionCode = "ZA", limit = 50): Promise<Vide
   );
 }
 
+// Every country YouTube supports, e.g. { code: "ZA", name: "South Africa" }.
+export async function listRegions(): Promise<{ code: string; name: string }[]> {
+  const data = await apiGet<{ items?: { id: string; snippet?: { gl?: string; name?: string } }[] }>(
+    "i18nRegions",
+    { part: "snippet", hl: "en" }
+  );
+  return (data.items ?? [])
+    .map((r) => ({ code: r.snippet?.gl ?? r.id, name: r.snippet?.name ?? r.id }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+// Most-viewed recent music videos for a genre in a country.
+// Uses search.list, which costs 100 quota units per call (vs 1 for the chart), so use it on demand.
+export async function genreTop(
+  regionCode: string,
+  genre: string,
+  days = 30,
+  limit = 25
+): Promise<VideoRow[]> {
+  const q = genre.trim().slice(0, 60);
+  if (!q) throw new YouTubeError("Choose or type a genre.");
+  const publishedAfter = new Date(Date.now() - Math.min(Math.max(days, 1), 365) * 86400000).toISOString();
+
+  const data = await apiGet<{ items?: { id?: { videoId?: string } }[] }>("search", {
+    part: "snippet",
+    type: "video",
+    videoCategoryId: 10,
+    q: `${q} music`,
+    regionCode,
+    order: "viewCount",
+    publishedAfter,
+    maxResults: Math.min(Math.max(limit, 1), 50),
+  });
+  const ids = (data.items ?? []).map((i) => i.id?.videoId).filter((v): v is string => !!v);
+  if (ids.length === 0) {
+    throw new YouTubeError(`No ${q} music found for ${regionCode} in the last ${days} days.`, 404);
+  }
+  const details = await videoDetails(ids);
+  const rows = buildRows(
+    ids.map((id) => ({ video_id: id, added_to_playlist: null })),
+    details
+  );
+  // Search results are ordered by views at search time; re-sort with fresh counts.
+  return rows
+    .sort((a, b) => (b.views ?? 0) - (a.views ?? 0))
+    .map((r, i) => ({ ...r, n: i + 1 }));
+}
+
 function buildRows(
   ids: { video_id: string; added_to_playlist: string | null }[],
   details: Map<string, VideoItem>
