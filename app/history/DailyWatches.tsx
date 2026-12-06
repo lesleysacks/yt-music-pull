@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
 type Watch = {
@@ -20,8 +21,11 @@ function when(iso: string | null) {
 export default function DailyWatches() {
   const [watches, setWatches] = useState<Watch[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [running, setRunning] = useState(false);
+  const [runNote, setRunNote] = useState<string | null>(null);
+  const router = useRouter();
 
-  useEffect(() => {
+  function load() {
     createClient()
       .from("snapshot_watches")
       .select("id, region, genre, days, last_run_at, last_error")
@@ -30,7 +34,30 @@ export default function DailyWatches() {
         if (error) setError(error.message);
         setWatches((data ?? []) as Watch[]);
       });
-  }, []);
+  }
+
+  useEffect(load, []);
+
+  async function runNow() {
+    setRunning(true);
+    setError(null);
+    setRunNote(null);
+    try {
+      const res = await fetch("/api/snapshots/run", { method: "POST" });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? "Run failed.");
+      const ok = json.ran - json.failed;
+      setRunNote(
+        `Saved ${ok} of ${json.ran} snapshot${json.ran === 1 ? "" : "s"}${json.failed ? ` (${json.failed} failed, see below)` : ""}.`
+      );
+      load();
+      router.refresh(); // reload the history table so the new Daily rows appear
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Run failed.");
+    } finally {
+      setRunning(false);
+    }
+  }
 
   async function remove(id: string) {
     const { error } = await createClient().from("snapshot_watches").delete().eq("id", id);
@@ -42,11 +69,19 @@ export default function DailyWatches() {
 
   return (
     <section className="watches">
-      <h2>Daily snapshots</h2>
+      <div className="toolbar" style={{ marginBottom: 0 }}>
+        <h2>Daily snapshots</h2>
+        {watches.length > 0 && (
+          <button type="button" className="secondary" onClick={runNow} disabled={running}>
+            {running ? "Running..." : "Run now"}
+          </button>
+        )}
+      </div>
       <p className="small muted">
         Captured automatically every morning (around 06:00–07:00 SA time) and saved below as &quot;Daily&quot;.
       </p>
       {error && <p className="error">{error}</p>}
+      {runNote && <p className="info">{runNote}</p>}
       {watches.length === 0 ? (
         <p className="small muted">
           None yet. On <Link href="/trending">Trending</Link>, load a country or genre and click &quot;Snapshot this
