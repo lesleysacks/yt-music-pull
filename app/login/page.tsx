@@ -1,89 +1,244 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { friendlyAuthError, MIN_PASSWORD_LENGTH, validateAuthForm, type AuthMode } from "@/lib/authForm";
+import PasswordField from "./PasswordField";
+import { AUTH_PHOTOS, UNSPLASH_HOME, photoSrcSet, photoUrl } from "./photos";
 
-function LoginForm() {
+const COPY: Record<AuthMode, { title: string; lead: string; submit: string; tagline: string }> = {
+  login: {
+    title: "Welcome back",
+    lead: "Log in to pick up where you left off.",
+    submit: "Log in",
+    tagline: "Back to the charts.",
+  },
+  signup: {
+    title: "Create your account",
+    lead: "Set up a login with your email and a password.",
+    submit: "Create account",
+    tagline: "Spot what's trending first.",
+  },
+};
+
+function AuthForm() {
   const router = useRouter();
   const params = useSearchParams();
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [mode, setMode] = useState<AuthMode>(params.get("mode") === "signup" ? "signup" : "login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(
     params.get("error") === "not-allowed" ? "This account isn't allowed to use the app." : null
   );
   const [info, setInfo] = useState<string | null>(null);
+  const [shake, setShake] = useState(0);
+  const emailRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    emailRef.current?.focus();
+  }, []);
+
+  function switchMode(next: AuthMode) {
+    if (next === mode) return;
+    setMode(next);
+    setError(null);
+    setInfo(null);
+    setConfirm("");
+  }
+
+  function fail(message: string) {
+    setError(message);
+    setShake((n) => n + 1);
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setBusy(true);
     setError(null);
     setInfo(null);
+    const invalid = validateAuthForm(mode, email, password, confirm);
+    if (invalid) return fail(invalid);
+
+    setBusy(true);
     const supabase = createClient();
 
-    if (mode === "signin") {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (mode === "login") {
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       setBusy(false);
-      if (error) return setError(error.message);
+      if (error) return fail(friendlyAuthError(error.message));
       router.replace("/");
       router.refresh();
       return;
     }
 
     const { data, error } = await supabase.auth.signUp({
-      email,
+      email: email.trim(),
       password,
       options: { emailRedirectTo: `${window.location.origin}/login` },
     });
     setBusy(false);
-    if (error) return setError(error.message);
+    if (error) return fail(friendlyAuthError(error.message));
     if (data.session) {
       router.replace("/");
       router.refresh();
     } else {
-      setInfo("Account created. Check your email and click the confirmation link, then sign in here.");
-      setMode("signin");
+      setMode("login");
+      setConfirm("");
+      setInfo("Account created. Check your email and click the confirmation link, then log in here.");
     }
   }
 
+  const copy = COPY[mode];
+  const photo = AUTH_PHOTOS[mode];
+  const isSignup = mode === "signup";
+
   return (
-    <main className="wrap narrow">
-      <h1>YouTube Music Pull</h1>
-      <p className="muted">{mode === "signin" ? "Sign in to continue." : "Create your account."}</p>
+    <main className="auth-shell" data-mode={mode}>
+      <section className="auth-visual">
+        {(Object.keys(AUTH_PHOTOS) as AuthMode[]).map((m) => {
+          const p = AUTH_PHOTOS[m];
+          return (
+            // Hotlinked from Unsplash's CDN, which already resizes and compresses.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              key={m}
+              className={`auth-photo${m === mode ? " is-active" : ""}`}
+              src={photoUrl(p, 1280)}
+              srcSet={photoSrcSet(p)}
+              sizes="(min-width: 900px) 55vw, 100vw"
+              alt={m === mode ? p.alt : ""}
+              fetchPriority={m === "login" ? "high" : "low"}
+              decoding="async"
+            />
+          );
+        })}
+        <div className="auth-visual-overlay" />
+        <div className="auth-visual-text">
+          <span className="auth-brand">YT Music Pull</span>
+          <p key={mode} className="auth-tagline">
+            {copy.tagline}
+          </p>
+        </div>
+        <p className="auth-credit">
+          Photo by{" "}
+          <a href={photo.profile} target="_blank" rel="noopener noreferrer">
+            {photo.photographer}
+          </a>{" "}
+          on{" "}
+          <a href={UNSPLASH_HOME} target="_blank" rel="noopener noreferrer">
+            Unsplash
+          </a>
+        </p>
+      </section>
 
-      <form onSubmit={submit} className="stack">
-        <label>
-          Email
-          <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
-        </label>
-        <label>
-          Password
-          <input
-            type="password"
-            required
-            minLength={8}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete={mode === "signin" ? "current-password" : "new-password"}
-          />
-        </label>
-        <button type="submit" disabled={busy}>
-          {busy ? "Please wait..." : mode === "signin" ? "Sign in" : "Create account"}
-        </button>
-      </form>
+      <section className="auth-panel">
+        <div className="auth-card">
+          <div className="auth-tabs" role="tablist" aria-label="Log in or create an account">
+            <span className="auth-tab-indicator" aria-hidden="true" />
+            <button
+              type="button"
+              role="tab"
+              id="tab-login"
+              aria-selected={!isSignup}
+              aria-controls="auth-form"
+              className="auth-tab"
+              onClick={() => switchMode("login")}
+            >
+              Log in
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="tab-signup"
+              aria-selected={isSignup}
+              aria-controls="auth-form"
+              className="auth-tab"
+              onClick={() => switchMode("signup")}
+            >
+              Create account
+            </button>
+          </div>
 
-      {error && <p className="error">{error}</p>}
-      {info && <p className="info">{info}</p>}
+          <div key={mode} className="auth-heading">
+            <h1>{copy.title}</h1>
+            <p className="muted">{copy.lead}</p>
+          </div>
 
-      <p className="small muted" style={{ marginTop: 16 }}>
-        {mode === "signin" ? "No account yet? " : "Already have an account? "}
-        <button type="button" className="link" onClick={() => setMode(mode === "signin" ? "signup" : "signin")}>
-          {mode === "signin" ? "Create one" : "Sign in"}
-        </button>
-      </p>
+          <form
+            id="auth-form"
+            role="tabpanel"
+            aria-labelledby={isSignup ? "tab-signup" : "tab-login"}
+            onSubmit={submit}
+            noValidate
+            className="auth-form"
+          >
+            <div className="auth-field">
+              <label htmlFor="auth-email">Email</label>
+              <input
+                ref={emailRef}
+                id="auth-email"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
+                inputMode="email"
+                disabled={busy}
+              />
+            </div>
+
+            <PasswordField
+              id="auth-password"
+              label="Password"
+              value={password}
+              onChange={setPassword}
+              autoComplete={isSignup ? "new-password" : "current-password"}
+              required
+              disabled={busy}
+              hint={isSignup ? `At least ${MIN_PASSWORD_LENGTH} characters.` : undefined}
+            />
+
+            <div className={`auth-collapse${isSignup ? " is-open" : ""}`} inert={!isSignup}>
+              <div className="auth-collapse-inner">
+                <PasswordField
+                  id="auth-confirm"
+                  label="Confirm password"
+                  value={confirm}
+                  onChange={setConfirm}
+                  autoComplete="new-password"
+                  required={isSignup}
+                  disabled={busy}
+                />
+              </div>
+            </div>
+
+            <button type="submit" className="auth-submit" disabled={busy}>
+              <span className={busy ? "auth-spinner" : "auth-spinner is-hidden"} aria-hidden="true" />
+              <span key={mode} className="auth-submit-label">
+                {busy ? "Please wait..." : copy.submit}
+              </span>
+            </button>
+          </form>
+
+          <div aria-live="polite">
+            {error && (
+              <p key={shake} className="error auth-message auth-shake">
+                {error}
+              </p>
+            )}
+            {info && <p className="info auth-message">{info}</p>}
+          </div>
+
+          <p className="small muted auth-switch">
+            {isSignup ? "Already have an account? " : "New here? "}
+            <button type="button" className="link" onClick={() => switchMode(isSignup ? "login" : "signup")}>
+              {isSignup ? "Log in" : "Create an account"}
+            </button>
+          </p>
+        </div>
+      </section>
     </main>
   );
 }
@@ -91,7 +246,7 @@ function LoginForm() {
 export default function LoginPage() {
   return (
     <Suspense>
-      <LoginForm />
+      <AuthForm />
     </Suspense>
   );
 }
