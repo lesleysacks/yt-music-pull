@@ -193,3 +193,7 @@ button.link {
 .get-track { margin-top: 6px; color: var(--muted); }
 .get-track a { text-decoration: none; }
 .get-track a:hover { text-decoration: underline; }
+
+/* --- v5: search and sort --- */
+.filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 0 0 14px; }
+.filters input[type="search"] { flex: 1 1 280px; }
