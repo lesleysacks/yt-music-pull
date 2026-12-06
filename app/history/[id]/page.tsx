@@ -28,7 +28,7 @@ export default async function HistoryDetail({ params }: { params: { id: string }
 
   const when = new Date(data.created_at).toLocaleString("en-ZA", { timeZone: "Africa/Johannesburg" });
   const title =
-    data.source === "trending"
+    data.source !== "link"
       ? data.kind === "trending"
         ? `Trending in ${data.region}`
         : `${data.kind} in ${data.region}`
@@ -62,12 +62,12 @@ export default async function HistoryDetail({ params }: { params: { id: string }
         context={{
           pulledAt: data.created_at,
           source:
-            data.source === "trending"
+            data.source !== "link"
               ? `${data.kind} ${data.region}`
               : `${data.kind}: ${data.url ?? ""}`,
         }}
         summary={`${data.video_count} videos, as they were at the time of this pull`}
-        filePrefix={data.source === "trending" ? `trending-${data.region}` : "yt-pull"}
+        filePrefix={data.source !== "link" ? `trending-${data.region}` : "yt-pull"}
       />
     </main>
   );

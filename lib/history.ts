@@ -3,7 +3,7 @@ import type { VideoRow } from "@/lib/youtube";
 
 export type PullRecord = {
   id: string;
-  source: "link" | "trending";
+  source: "link" | "trending" | "daily";
   url: string | null;
   kind: string;
   region: string | null;

@@ -35,7 +35,7 @@ export default function ExportAllHistory() {
       const lines = pulls.flatMap((p) =>
         csvLines(p.rows, {
           pulledAt: p.created_at,
-          source: p.source === "trending" ? `${p.kind} ${p.region}` : `${p.kind}: ${p.url ?? ""}`,
+          source: p.source !== "link" ? `${p.kind} ${p.region}` : `${p.kind}: ${p.url ?? ""}`,
         })
       );
       const csv = "﻿" + [csvHeader(), ...lines].join("\r\n") + "\r\n";

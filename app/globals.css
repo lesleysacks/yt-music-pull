@@ -197,3 +197,27 @@ button.link {
 /* --- v5: search and sort --- */
 .filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 0 0 14px; }
 .filters input[type="search"] { flex: 1 1 280px; }
+
+/* --- v6: daily snapshots --- */
+h2 { font-size: 1.1rem; margin: 0 0 4px; }
+.watch-row { margin: -8px 0 14px; }
+.watches {
+  margin: 20px 0 8px;
+  padding: 14px 16px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.watch-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+.watch-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-size: 0.9rem; }
+.watch-list .link { margin-left: auto; }
+.badge {
+  display: inline-block;
+  font-size: 0.7rem;
+  padding: 1px 6px;
+  margin-right: 6px;
+  border-radius: 999px;
+  background: #2b2140;
+  color: #c9b3ff;
+  border: 1px solid #4a3a73;
+}

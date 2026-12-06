@@ -1,7 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/login"];
+// /api/cron checks its own CRON_SECRET instead of a login.
+const PUBLIC_PATHS = ["/login", "/api/cron"];
 
 function allowed(email: string | undefined): boolean {
   const list = (process.env.ALLOWED_EMAILS ?? "")

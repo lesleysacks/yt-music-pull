@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { VideoRow } from "@/lib/youtube";
 import VideoGrid from "@/app/components/VideoGrid";
+import WatchButton from "@/app/components/WatchButton";
 
 const GENRES = [
   "Amapiano",
@@ -153,6 +154,12 @@ export default function TrendingPage() {
       )}
 
       {error && <p className="error">{error}</p>}
+
+      {data && (
+        <div className="watch-row">
+          <WatchButton region={data.region} genre={data.genre} days={data.days} />
+        </div>
+      )}
 
       {data && (
         <VideoGrid

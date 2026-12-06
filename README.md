@@ -22,9 +22,18 @@ Everything except `/login` needs you to be signed in. Only emails listed in `ALL
 
 Copy `.env.example` to `.env.local` and fill in `YOUTUBE_API_KEY`.
 
+## Daily snapshots
+
+On Trending, "Snapshot this daily" saves the country (and genre) to `snapshot_watches`.
+Vercel Cron calls `/api/cron/snapshots` once a day (see `vercel.json`, 04:00 UTC = 06:00 SAST;
+on the Hobby plan it can run any time within that hour). Each run adds a "Daily" row to History.
+
+Needs `SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET` set in Vercel. Genre snapshots cost about
+101 YouTube quota units each, so the job runs at most 40 genre snapshots a day; charts cost 1.
+
 ## Database setup (once)
 
-Run `supabase/migrations/20261206_create_pulls.sql` in the Supabase dashboard: SQL Editor, New query, paste, Run. It creates the `pulls` table with Row Level Security so each user only sees their own history.
+Run the files in `supabase/migrations/` in order in the Supabase dashboard: SQL Editor, New query, paste, Run. It creates the `pulls` table with Row Level Security so each user only sees their own history.
 
 ## Supabase auth settings (once)
 
