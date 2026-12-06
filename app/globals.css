@@ -475,3 +475,40 @@ h2 { font-size: 1.1rem; margin: 0 0 4px; }
   }
   .auth-spinner { animation: none; }
 }
+
+/* --- v8: email confirmed page --- */
+.confirm-shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 32px 16px;
+  background:
+    radial-gradient(60% 50% at 50% 0%, rgba(255, 77, 77, 0.18), transparent 70%),
+    var(--bg);
+}
+.confirm-card { text-align: center; background: var(--panel); }
+.confirm-card h1 { margin: 14px 0 6px; }
+.confirm-continue { width: 100%; margin-top: 22px; }
+.confirm-count { opacity: 0.8; font-weight: 500; }
+.confirm-check { width: 72px; height: 72px; display: block; margin: 4px auto 0; }
+.confirm-check-ring {
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-dasharray: 151;
+  stroke-dashoffset: 151;
+  animation: confirm-draw 700ms ease-out 150ms forwards;
+}
+.confirm-check-tick {
+  stroke: #fff;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 36;
+  stroke-dashoffset: 36;
+  animation: confirm-draw 420ms ease-out 750ms forwards;
+}
+@keyframes confirm-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .confirm-check-ring, .confirm-check-tick { animation: none; stroke-dashoffset: 0; }
+}
