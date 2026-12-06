@@ -1,46 +1,51 @@
 # YouTube Music Pull
 
-Paste a YouTube video, playlist, Shorts or @channel link. The app shows thumbnail cards with titles, channel, dates, views and a best-guess artist and track, and exports CSV or JSON.
+Paste a YouTube video, playlist, Shorts or @channel link, or load trending music by country. Results show as thumbnail cards with a best-guess artist and track, export to CSV or JSON, and every pull is saved to your history.
 
-## v1 scope
+## Pages
 
-- Link paste, cards with thumbnails, CSV and JSON export
-- Links: single videos, playlists, Shorts, @channel handles
-- The YouTube API key stays on the server
+- `/` Pull a link
+- `/trending` Most popular music videos by country (South Africa by default)
+- `/history` Your last 100 pulls and trending snapshots, each re-openable and exportable
+- `/login` Email and password sign-in (Supabase)
 
-## Not in v1 (planned next)
+Everything except `/login` needs you to be signed in. Only emails listed in `ALLOWED_EMAILS` get in.
 
-- Supabase email login
-- Saving history of exports and searches to Supabase
-- Trending South African music page
-- Track-ID (decided later)
+## Environment variables
 
-## Setup
+| Name | Where it's used | Secret? |
+|---|---|---|
+| `YOUTUBE_API_KEY` | Server only | Yes |
+| `NEXT_PUBLIC_SUPABASE_URL` | Browser and server | No (public by design) |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Browser and server | No (public by design; Row Level Security protects data) |
+| `ALLOWED_EMAILS` | Server only | No. Comma-separated; empty means any signed-in user |
 
-1. Get a YouTube Data API key: Google Cloud Console, enable "YouTube Data API v3", then create an API key.
-2. Copy `.env.example` to `.env.local` and paste the key:
+Copy `.env.example` to `.env.local` and fill in `YOUTUBE_API_KEY`.
 
-   ```
-   YOUTUBE_API_KEY=your_key_here
-   ```
+## Database setup (once)
 
-3. Install and run:
+Run `supabase/migrations/20261206_create_pulls.sql` in the Supabase dashboard: SQL Editor, New query, paste, Run. It creates the `pulls` table with Row Level Security so each user only sees their own history.
 
-   ```
-   npm install
-   npm run dev
-   ```
+## Supabase auth settings (once)
 
-   Open http://localhost:3000.
+In Supabase: Authentication, URL Configuration:
 
-## Deploy to Vercel
+- Site URL: `https://yt-music-pull.vercel.app`
+- Redirect URLs: add `https://yt-music-pull.vercel.app/**` and `http://localhost:3000/**`
 
-1. Push this folder to a GitHub repo, then import it in Vercel.
-2. In Project Settings, add the environment variable `YOUTUBE_API_KEY` (Production and Preview).
-3. Deploy. Do not add the key with a `NEXT_PUBLIC_` prefix, which would expose it to browsers.
+This makes the email confirmation link come back to the app.
+
+## Run locally
+
+```
+npm install
+npm run dev
+```
+
+Requires Node.js 22 or newer (the Supabase client needs it).
 
 ## Notes
 
-- The artist and track split is a guess from the title. Check it before you publish anything.
-- The app downloads no audio. It reads only the API's titles, metadata and thumbnails.
-- API quota is shared by everyone who uses the key. Large channel pulls use more of it.
+- The artist and track split is a guess from the title.
+- No audio is downloaded. Only titles, metadata and thumbnails from the YouTube API.
+- Trending uses YouTube's "most popular" chart for the Music category in the chosen country.

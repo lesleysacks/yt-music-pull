@@ -200,7 +200,34 @@ export async function pullVideos(
   if (ids.length === 0) throw new YouTubeError("No videos found for that link.", 404);
 
   const details = await videoDetails(ids.map((i) => i.video_id));
+  return buildRows(ids, details);
+}
 
+// Most-popular music videos (category 10) for a region, e.g. "ZA" for South Africa.
+export async function trendingMusic(regionCode = "ZA", limit = 50): Promise<VideoRow[]> {
+  const cap = Math.min(Math.max(limit, 1), 50);
+  const data = await apiGet<{ items?: VideoItem[] }>("videos", {
+    part: "snippet,contentDetails,statistics",
+    chart: "mostPopular",
+    regionCode,
+    videoCategoryId: 10,
+    maxResults: cap,
+  });
+  const items = data.items ?? [];
+  if (items.length === 0) {
+    throw new YouTubeError(`YouTube returned no trending music for region ${regionCode}.`, 404);
+  }
+  const details = new Map(items.map((v) => [v.id, v]));
+  return buildRows(
+    items.map((v) => ({ video_id: v.id, added_to_playlist: null })),
+    details
+  );
+}
+
+function buildRows(
+  ids: { video_id: string; added_to_playlist: string | null }[],
+  details: Map<string, VideoItem>
+): VideoRow[] {
   return ids.map((item, idx) => {
     const v = details.get(item.video_id);
     const title = v?.snippet?.title ?? "(unavailable: private, deleted or region-blocked)";

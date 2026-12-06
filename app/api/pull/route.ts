@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { parseLink, pullVideos, YouTubeError } from "@/lib/youtube";
+import { savePull } from "@/lib/history";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,7 +19,8 @@ export async function POST(req: Request) {
   try {
     const { kind, value } = parseLink(url);
     const rows = await pullVideos(kind, value, max);
-    return NextResponse.json({ kind, count: rows.length, rows });
+    const historyId = await savePull({ source: "link", url: url.trim(), kind, rows });
+    return NextResponse.json({ kind, count: rows.length, rows, historyId });
   } catch (err) {
     if (err instanceof YouTubeError) {
       return NextResponse.json({ error: err.message }, { status: err.status });
