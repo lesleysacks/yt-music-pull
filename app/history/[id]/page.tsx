@@ -7,14 +7,15 @@ import DeletePullButton from "./DeletePullButton";
 
 export const dynamic = "force-dynamic";
 
-export default async function HistoryDetail({ params }: { params: { id: string } }) {
-  if (!/^[0-9a-f-]{36}$/i.test(params.id)) notFound();
+export default async function HistoryDetail({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data, error } = await supabase
     .from("pulls")
     .select("id, source, url, kind, region, video_count, rows, created_at")
-    .eq("id", params.id)
+    .eq("id", id)
     .maybeSingle();
 
   if (error) {

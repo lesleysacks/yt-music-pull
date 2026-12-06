@@ -9,7 +9,7 @@ export const maxDuration = 60;
 // "Run now" on the History page: runs the signed-in user's daily snapshots immediately.
 // Uses the user's own session, so Row Level Security limits it to their rows.
 export async function POST() {
-  const db = createClient();
+  const db = await createClient();
   const { data, error } = await db
     .from("snapshot_watches")
     .select("id, user_id, region, genre, days")

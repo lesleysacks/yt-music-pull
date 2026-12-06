@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 // "Snapshot daily" toggle for a country (+ optional genre) on the Trending page.
+// The page keys it by region, genre and days, so a new choice starts with fresh state.
 export default function WatchButton({ region, genre, days }: { region: string; genre: string | null; days: number }) {
   const [watchId, setWatchId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -11,8 +12,6 @@ export default function WatchButton({ region, genre, days }: { region: string; g
 
   useEffect(() => {
     let cancelled = false;
-    setWatchId(null);
-    setError(null);
     const q = createClient().from("snapshot_watches").select("id").eq("region", region);
     (genre ? q.ilike("genre", genre) : q.is("genre", null))
       .limit(1)
